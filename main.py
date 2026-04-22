@@ -2,6 +2,7 @@ import base64
 import cv2
 import numpy as np
 import logging
+import os  # 🔥 Added for Environment Variables
 from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,7 +21,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("SignBridgeAPI")
 
-# ✅ CORS: Essential for MERN (React on 5173 -> FastAPI on 8000)
+# ✅ CORS: Allow all for testing, but ideally replace "*" with your Vercel URL later
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -35,7 +36,6 @@ async def home():
 
 @app.get("/health")
 async def health():
-    # Helpful for examiners to see system status
     return {"status": "OK", "model_ready": True, "worker_active": True}
 
 # 🧠 Prediction API
@@ -54,7 +54,6 @@ async def predict(request: Request, background_tasks: BackgroundTasks):
 
         # 2. Decode Base64 efficiently
         try:
-            # Strip data-url header if present
             if "," in image_data:
                 encoded = image_data.split(",", 1)[1]
             else:
@@ -74,7 +73,6 @@ async def predict(request: Request, background_tasks: BackgroundTasks):
             return {"sign": "No Image", "confidence": 0, "landmarks": []}
 
         # 4. ML Prediction 
-        # (This is where the magic happens)
         try:
             sign_name, confidence, landmarks = predict_sign(frame)
         except Exception as te:
@@ -82,7 +80,6 @@ async def predict(request: Request, background_tasks: BackgroundTasks):
             return {"sign": "Processing Error", "confidence": 0, "landmarks": []}
 
         # 5. Dynamic Console Output
-        # This keeps the terminal 'alive' during your demonstration
         if landmarks:
             logger.info(f"✨ {sign_name.upper()} | Confidence: {confidence:.1f}%")
         else:
@@ -92,7 +89,7 @@ async def predict(request: Request, background_tasks: BackgroundTasks):
         return {
             "sign": sign_name,
             "confidence": round(float(confidence), 2),
-            "landmarks": landmarks, # Powers your React canvas dots
+            "landmarks": landmarks,
             "timestamp": np.datetime64('now').astype(str)
         }
 
@@ -107,4 +104,10 @@ async def predict(request: Request, background_tasks: BackgroundTasks):
             "error_msg": "Internal Server Error"
         }
 
-# Run: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+# 🔥 ADDED FOR DEPLOYMENT: Dynamic Port Binding
+if __name__ == "__main__":
+    import uvicorn
+    # Render provides a PORT environment variable, default to 8000 for local dev
+    port = int(os.environ.get("PORT", 8000))
+    # host="0.0.0.0" is required for Render to reach your app
+    uvicorn.run(app, host="0.0.0.0", port=port)
