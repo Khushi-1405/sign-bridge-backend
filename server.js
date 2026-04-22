@@ -4,6 +4,11 @@ const http = require("http");
 const { Server } = require("socket.io");
 const cors = require("cors");
 const mongoose = require("mongoose");
+require('dotenv').config();
+
+// Change your connection line to use the variable:
+const dbURI = process.env.MONGO_URI; 
+mongoose.connect(dbURI) .then(() => console.log("🍃 MongoDB Connected Successfully!")) .catch((err) => console.error("❌ MongoDB Connection Error:", err));
 
 // ✅ Import the new Auth Routes
 const authRoute = require("./routes/auth");
